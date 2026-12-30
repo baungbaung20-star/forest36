@@ -1,62 +1,55 @@
 <!DOCTYPE html>
-<html>
+<html lang="my">
 <head>
+<meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <script async src="https://pagead2.googlesyndication.com/pagead/js/adsbygoogle.js?client=ca-pub-3037269619933612"
-     crossorigin="anonymous"></script>
+<title>Forest 36</title>
+<script async src="https://pagead2.googlesyndication.com/pagead/js/adsbygoogle.js?client=ca-pub-3037269619933612" crossorigin="anonymous"></script>
+<style>
+  *{box-sizing:border-box}
+  body{margin:0;min-height:100vh;padding:20px;display:flex;flex-direction:column;align-items:center;justify-content:center;
+       background:#111 url('RuppelGriffonVulture.png') center/cover fixed;color:orange;font-family:sans-serif}
+  .title{font-size:clamp(36px,11vw,60px);border:2px solid orange;background:rgba(0,0,0,.3);backdrop-filter:blur(10px);
+         box-shadow:0 0 20px orange;padding:20px;margin-bottom:20px}
+  .box{width:100%;max-width:480px;display:flex;flex-direction:column;gap:10px;background:rgba(0,0,0,.6);padding:16px;border-radius:12px}
+  input,textarea,button,a.save{font:inherit;padding:12px;border-radius:8px;border:1px solid orange}
+  input,textarea{background:#000;color:#fff}
+  button,a.save{background:orange;color:#000;font-weight:bold;cursor:pointer;text-align:center;text-decoration:none}
+  button:disabled{opacity:.5}
+  img{width:100%;border-radius:8px}
+</style>
 </head>
-
-<body style="
-  background-image:url('RuppelGriffonVulture.png');
-  background-size:cover;
-  margin:0;
-  height:100vh;
-  display:flex;
-  flex-direction:column;
-  justify-content:center;
-  align-items:center;
-  color:orange;
-">
-
-<div style="
-  font-size:60px;
-  border:2px solid orange;
-  background:rgba(0,0,0,0.3);
-  backdrop-filter: blur(10px);
-  box-shadow:0 0 20px orange;
-  padding:20px;
-  margin-bottom:20px;">
-  Forest 36
-</div>
-
-  <h2>AI Image Generator</h2>
-
-<input id="prompt" placeholder="Type prompt">
-<button onclick="generate()">Generate</button>
-
-<br>
-
-<img id="result">
-
+<body>
+<div class="title">Forest 36</div>
+<form class="box" id="form">
+  <h2 style="margin:0;text-align:center">AI Image Generator</h2>
+  <input id="pin" type="password" inputmode="numeric" pattern="\d{8}" maxlength="8" placeholder="PIN (၈ လုံး)" required autocomplete="off">
+  <textarea id="prompt" rows="3" placeholder="ဘယ်လိုပုံ လိုချင်လဲ ရေးပါ" required></textarea>
+  <button id="btn">Generate</button>
+  <div id="status" role="status"></div>
+  <img id="result" alt="Generated image" hidden>
+  <a id="save" class="save" download="forest36.jpg" hidden>ပုံ သိမ်းမယ်</a>
+</form>
 <script>
-
-function generate(){
-
-let prompt = document.getElementById("prompt").value;
-
-if(!prompt){
-alert("Enter prompt");
-return;
-}
-
-let url = "";
-
-document.getElementById("result").src = url;
-
-}
-
+const API = "https://forest36-ai.baungbaung20.workers.dev";
+const $ = id => document.getElementById(id);
+$("form").addEventListener("submit", async e => {
+  e.preventDefault();
+  $("btn").disabled = true;
+  $("status").textContent = "ပုံထုတ်နေပါတယ်...";
+  try {
+    const res = await fetch(API, {method:"POST", headers:{"Content-Type":"application/json"},
+      body: JSON.stringify({pin:$("pin").value, prompt:$("prompt").value})});
+    const data = await res.json();
+    if (!res.ok) throw new Error(data.error);
+    $("result").src = $("save").href = "data:image/jpeg;base64," + data.image;
+    $("result").hidden = $("save").hidden = false;
+    $("status").textContent = "Model ဆီ ပို့ခဲ့တာ: " + data.prompt;
+  } catch (err) {
+    $("status").textContent = "မရပါ: " + err.message;
+  }
+  $("btn").disabled = false;
+});
 </script>
-
-
 </body>
 </html>
