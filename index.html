@@ -6,23 +6,48 @@
 <title>Forest 36</title>
 <script async src="https://pagead2.googlesyndication.com/pagead/js/adsbygoogle.js?client=ca-pub-3037269619933612" crossorigin="anonymous"></script>
 <style>
+  :root{--bg:#04120b;--leaf:#5dffa0;--moss:#1f9d63;--mist:#d9f7e6;--amber:#ffd36b}
   *{box-sizing:border-box}
-  body{margin:0;min-height:100vh;padding:20px;display:flex;flex-direction:column;align-items:center;justify-content:center;
-       background:#111 url('RuppelGriffonVulture.png') center/cover fixed;color:orange;font-family:sans-serif}
-  .title{font-size:clamp(36px,11vw,60px);border:2px solid orange;background:rgba(0,0,0,.3);backdrop-filter:blur(10px);
-         box-shadow:0 0 20px orange;padding:20px;margin-bottom:20px}
-  .box{width:100%;max-width:480px;display:flex;flex-direction:column;gap:10px;background:rgba(0,0,0,.6);padding:16px;border-radius:12px}
-  input,textarea,button,a.save{font:inherit;padding:12px;border-radius:8px;border:1px solid orange}
-  input,textarea{background:#000;color:#fff}
-  button,a.save{background:orange;color:#000;font-weight:bold;cursor:pointer;text-align:center;text-decoration:none}
-  button:disabled{opacity:.5}
-  img{width:100%;border-radius:8px}
+  [hidden]{display:none!important}
+  body{margin:0;min-height:100vh;padding:32px 16px;display:flex;flex-direction:column;align-items:center;justify-content:center;
+       color:var(--mist);font-family:system-ui,"Noto Sans Myanmar",sans-serif;line-height:1.7;
+       background:radial-gradient(ellipse at 50% -10%,#14603d 0,transparent 60%),radial-gradient(circle at 100% 100%,#0c3b2a 0,transparent 55%),var(--bg)}
+  .flies{position:fixed;inset:0;pointer-events:none;z-index:0}
+  .flies i{position:absolute;width:5px;height:5px;border-radius:50%;background:var(--amber);box-shadow:0 0 12px 4px rgba(255,211,107,.5);animation:fly 9s ease-in-out infinite alternate}
+  .flies i:nth-child(1){left:8%;top:18%}
+  .flies i:nth-child(2){left:85%;top:12%;animation-delay:-2s}
+  .flies i:nth-child(3){left:16%;top:74%;animation-delay:-4s}
+  .flies i:nth-child(4){left:90%;top:62%;animation-delay:-6s}
+  .flies i:nth-child(5){left:52%;top:92%;animation-delay:-8s}
+  @keyframes fly{from{transform:translate(0,0);opacity:.2}to{transform:translate(24px,-34px);opacity:1}}
+  .title,.box{position:relative;z-index:1}
+  .title{margin:0 0 22px;font-size:clamp(40px,13vw,68px);font-weight:800;letter-spacing:.06em;color:var(--leaf);
+         text-shadow:0 0 8px rgba(93,255,160,.8),0 0 30px rgba(93,255,160,.5);animation:glow 4s ease-in-out infinite}
+  @keyframes glow{50%{text-shadow:0 0 14px rgba(93,255,160,1),0 0 52px rgba(93,255,160,.7)}}
+  .box{width:100%;max-width:480px;display:flex;flex-direction:column;gap:14px;padding:22px;border-radius:22px;
+       background:rgba(10,40,26,.65);backdrop-filter:blur(12px);border:1px solid rgba(93,255,160,.35);
+       box-shadow:0 0 34px rgba(31,157,99,.35),inset 0 0 24px rgba(93,255,160,.06)}
+  h2{margin:0;text-align:center;font-size:20px;font-weight:600}
+  input,textarea,button,a.save{font:inherit;padding:13px 15px;border-radius:14px}
+  input,textarea{width:100%;background:rgba(2,14,8,.85);color:var(--mist);border:1px solid rgba(93,255,160,.25);outline:none;transition:.25s}
+  input:focus,textarea:focus{border-color:var(--leaf);box-shadow:0 0 16px rgba(93,255,160,.45)}
+  textarea{resize:vertical}
+  button,a.save{border:0;cursor:pointer;font-weight:700;text-align:center;text-decoration:none;color:#03140b;
+       background:linear-gradient(135deg,var(--leaf),var(--moss));box-shadow:0 0 20px rgba(93,255,160,.45);transition:.2s}
+  button:active,a.save:active{transform:scale(.98)}
+  button:focus-visible,a.save:focus-visible{outline:2px solid var(--amber);outline-offset:3px}
+  button:disabled{animation:pulse 1.2s ease-in-out infinite;cursor:wait}
+  @keyframes pulse{50%{opacity:.5}}
+  #status{text-align:center;font-size:14px;overflow-wrap:anywhere}
+  img{width:100%;border-radius:16px;border:1px solid rgba(93,255,160,.4);box-shadow:0 0 28px rgba(93,255,160,.3)}
+  @media (prefers-reduced-motion:reduce){*{animation:none!important}}
 </style>
 </head>
 <body>
-<div class="title">Forest 36</div>
+<div class="flies" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i></div>
+<h1 class="title">Forest 36</h1>
 <form class="box" id="form">
-  <h2 style="margin:0;text-align:center">AI Image Generator</h2>
+  <h2>AI Image Generator</h2>
   <input id="pin" type="password" inputmode="numeric" pattern="\d{8}" maxlength="8" placeholder="PIN (၈ လုံး)" required autocomplete="off">
   <textarea id="prompt" rows="3" placeholder="ဘယ်လိုပုံ လိုချင်လဲ ရေးပါ" required></textarea>
   <button id="btn">Generate</button>
