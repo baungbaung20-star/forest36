@@ -41,6 +41,14 @@
   #status{text-align:center;font-size:14px;overflow-wrap:anywhere}
   img{width:100%;border-radius:16px;border:1px solid rgba(93,255,160,.4);box-shadow:0 0 28px rgba(93,255,160,.3)}
   @media (prefers-reduced-motion:reduce){*{animation:none!important}}
+  .gal{margin-top:20px}
+  select{font:inherit;width:100%;padding:13px 15px;border-radius:14px;background:#02100a;color:var(--mist);border:1px solid rgba(93,255,160,.25)}
+  label{font-size:14px}
+  .grid{display:grid;grid-template-columns:repeat(3,1fr);gap:10px}
+  .item{display:flex;flex-direction:column;gap:6px}
+  .item img{aspect-ratio:1;object-fit:cover;cursor:pointer}
+  .item button{padding:6px;font-size:13px;background:transparent;color:var(--mist);border:1px solid rgba(93,255,160,.35);box-shadow:none}
+  #empty{text-align:center;font-size:14px;opacity:.7}
 </style>
 </head>
 <body>
@@ -50,31 +58,112 @@
   <h2>AI Image Generator</h2>
   <input id="pin" type="password" inputmode="numeric" pattern="\d{8}" maxlength="8" placeholder="PIN (၈ လုံး)" required autocomplete="off">
   <textarea id="prompt" rows="3" placeholder="ဘယ်လိုပုံ လိုချင်လဲ ရေးပါ" required></textarea>
+  <select id="size" aria-label="ပုံအရွယ်">
+    <option value="1024x1024">လေးထောင့်</option>
+    <option value="768x1024">ဒေါင်လိုက်</option>
+    <option value="1024x768">အလျားလိုက်</option>
+  </select>
+  <label for="file">ဓာတ်ပုံပြင်ချင်ရင် ရွေးပါ (မရွေးလည်း ရ)</label>
+  <input id="file" type="file" accept="image/*">
+  <button type="button" id="clear" hidden>ဓာတ်ပုံ ဖြုတ်မယ်</button>
   <button id="btn">Generate</button>
   <div id="status" role="status"></div>
   <img id="result" alt="Generated image" hidden>
   <a id="save" class="save" download="forest36.jpg" hidden>ပုံ သိမ်းမယ်</a>
 </form>
+<section class="box gal">
+  <h2>Gallery</h2>
+  <div id="empty">ပုံ မရှိသေးပါ</div>
+  <div class="grid" id="grid"></div>
+</section>
 <script>
+// Gallery: pictures stay in this browser only (IndexedDB)
+const dbp = new Promise((ok, no) => {
+  const r = indexedDB.open("forest36", 1);
+  r.onupgradeneeded = () => r.result.createObjectStore("images", {keyPath: "id", autoIncrement: true});
+  r.onsuccess = () => ok(r.result);
+  r.onerror = () => no(r.error);
+});
+async function store(mode, fn) {
+  const tx = (await dbp).transaction("images", mode);
+  const req = fn(tx.objectStore("images"));
+  return new Promise((ok, no) => { tx.oncomplete = () => ok(req.result); tx.onerror = tx.onabort = () => no(tx.error); });
+}
+function show(item) {
+  $("result").src = $("save").href = item.src;
+  $("save").download = "forest36." + (item.src.startsWith("data:image/png") ? "png" : item.src.startsWith("data:image/webp") ? "webp" : "jpg");
+  $("result").hidden = $("save").hidden = false;
+  $("status").textContent = "Model ဆီ ပို့ခဲ့တာ: " + item.prompt;
+}
+async function render() {
+  const items = (await store("readonly", s => s.getAll())).reverse();
+  $("empty").hidden = items.length > 0;
+  $("grid").replaceChildren(...items.map(item => {
+    const div = document.createElement("div"), img = document.createElement("img"), del = document.createElement("button");
+    div.className = "item";
+    img.src = item.src; img.alt = item.prompt;
+    img.onclick = () => { show(item); $("result").scrollIntoView({behavior: "smooth"}); };
+    del.type = "button"; del.textContent = "ဖျက်";
+    del.onclick = async () => {
+      if (!confirm("ဒီပုံကို ဖျက်မလား?")) return;
+      await store("readwrite", s => s.delete(item.id));
+      render();
+    };
+    div.append(img, del);
+    return div;
+  }));
+}
+// Photo edit: shrink in the browser (the model needs inputs under 512px), keep the shape
+let photo = null;
+const to16 = n => Math.min(1024, Math.max(256, Math.round(n / 16) * 16));
+function clearPhoto() {
+  photo = null; $("file").value = "";
+  $("clear").hidden = true; $("size").disabled = false;
+}
+async function pick() {
+  const f = $("file").files[0];
+  if (!f) return clearPhoto();
+  try {
+    const bmp = await createImageBitmap(f);
+    const k = Math.min(1, 511 / Math.max(bmp.width, bmp.height));
+    const c = document.createElement("canvas");
+    c.width = Math.max(1, Math.round(bmp.width * k)); c.height = Math.max(1, Math.round(bmp.height * k));
+    c.getContext("2d").drawImage(bmp, 0, 0, c.width, c.height);
+    const big = 1024 / Math.max(bmp.width, bmp.height);
+    photo = {photo: c.toDataURL("image/png").split(",")[1], width: to16(bmp.width * big), height: to16(bmp.height * big)};
+    $("clear").hidden = false; $("size").disabled = true; $("status").textContent = "";
+  } catch {
+    clearPhoto(); $("status").textContent = "ဒီဓာတ်ပုံကို ဖွင့်လို့ မရပါ";
+  }
+}
 const API = "https://forest36-ai.baungbaung20.workers.dev";
 const $ = id => document.getElementById(id);
+function size() {
+  const [width, height] = $("size").value.split("x").map(Number);
+  return {width, height};
+}
+$("file").addEventListener("change", pick);
+$("clear").addEventListener("click", clearPhoto);
 $("form").addEventListener("submit", async e => {
   e.preventDefault();
   $("btn").disabled = true;
   $("status").textContent = "ပုံထုတ်နေပါတယ်...";
   try {
     const res = await fetch(API, {method:"POST", headers:{"Content-Type":"application/json"},
-      body: JSON.stringify({pin:$("pin").value, prompt:$("prompt").value})});
+      body: JSON.stringify({pin:$("pin").value, prompt:$("prompt").value, ...(photo || size())})});
     const data = await res.json();
     if (!res.ok) throw new Error(data.error);
-    $("result").src = $("save").href = "data:image/jpeg;base64," + data.image;
-    $("result").hidden = $("save").hidden = false;
-    $("status").textContent = "Model ဆီ ပို့ခဲ့တာ: " + data.prompt;
+    const type = data.image.startsWith("iVBOR") ? "png" : data.image.startsWith("UklGR") ? "webp" : "jpeg";
+    const item = {src: "data:image/" + type + ";base64," + data.image, prompt: data.prompt};
+    show(item);
+    try { await store("readwrite", s => s.add(item)); await render(); }
+    catch { $("status").textContent += " (Gallery ထဲ မသိမ်းနိုင်ပါ)"; }
   } catch (err) {
     $("status").textContent = "မရပါ: " + err.message;
   }
   $("btn").disabled = false;
 });
+render().catch(() => $("empty").textContent = "ဒီ browser မှာ Gallery သုံးလို့ မရပါ");
 </script>
 </body>
 </html>
